@@ -42,8 +42,9 @@ jobs:
           echo "ISTOREOS_SHA=$(git -C openwrt rev-parse --short HEAD)" >> "${GITHUB_ENV}"
           echo "Cloned istoreos (${ISTOREOS_BRANCH}) @ $(git -C openwrt rev-parse --short HEAD)"
 
-      - name: Cache toolchain & ccache
-        uses: actions/cache@v4
+      - name: Restore toolchain & ccache
+        id: cache-toolchain
+        uses: actions/cache/restore@v4
         with:
           path: |
             openwrt/staging_dir/host
@@ -83,15 +84,29 @@ jobs:
           make download -j8 || make download -j1 V=s
 
       - name: Compile Phicomm N1 iStoreOS firmware
+        shell: bash
         run: |
+          set -eo pipefail
           cd openwrt
           export CCACHE_DIR="${PWD}/.ccache"
           export CCACHE_MAXSIZE="2G"
           if ! make -j"$(nproc)" 2>&1 | tee build.log; then
             echo "WARN: 并行编译出错，切换单线程输出详细错误日志..."
-            make -j1 -k V=s 2>&1 | tee -a build.log
+            make -j1 V=s 2>&1 | tee -a build.log
             exit 1
           fi
+
+      - name: Save toolchain & ccache (always)
+        if: always() && steps.cache-toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            openwrt/staging_dir/host
+            openwrt/staging_dir/hostpkg
+            openwrt/staging_dir/toolchain-*
+            openwrt/.ccache
+          key: n1-istoreos-${{ env.ISTOREOS_SHA }}-${{ hashFiles('config/n1-media.seed', 'patches/meson-audio.mk') }}
 
       - name: Deep post-build verification & package output
         run: |
