@@ -1,0 +1,64 @@
+#!/bin/sh
+# Phicomm N1 iStoreOS Media / Audio / VPU / OpenClash / DJI-4G Self-Check
+
+echo "================================================================"
+echo "  Phicomm N1 iStoreOS 硬件驱动与核心服务自检"
+echo "================================================================"
+
+echo ""
+echo "[1] 系统与内存 / ZRAM:"
+uname -a
+free -h
+swapon -s 2>/dev/null || true
+
+echo ""
+echo "[2] HDMI 显示输出 (DRM/KMS /dev/dri):"
+ls -l /dev/dri/ 2>/dev/null || echo "  [WARN] 未检测到 /dev/dri/"
+ls /sys/class/drm/ 2>/dev/null || true
+
+echo ""
+echo "[3] 晶晨 S905D 视频硬解 VPU (meson-vdec / V4L2):"
+ls -l /dev/video* 2>/dev/null || echo "  [WARN] 未检测到 /dev/video*"
+if command -v v4l2-ctl >/dev/null 2>&1; then
+  v4l2-ctl --list-devices 2>/dev/null || true
+fi
+echo "  VDEC 固件文件:"
+ls -lh /lib/firmware/meson/vdec/gxl_*.bin 2>/dev/null || echo "  [WARN] 缺少 gxl_*.bin 固件"
+
+echo ""
+echo "[4] HDMI 音频与 USB 声卡 (ALSA):"
+cat /proc/asound/cards 2>/dev/null || echo "  [WARN] /proc/asound/cards 为空"
+if command -v aplay >/dev/null 2>&1; then
+  aplay -l 2>/dev/null || true
+fi
+
+echo ""
+echo "[5] HDMI-CEC 与遥控输入设备:"
+ls -l /dev/cec* 2>/dev/null || echo "  [INFO] 未检测到 /dev/cec*"
+ls -l /dev/input/event* 2>/dev/null || echo "  [INFO] 未检测到 /dev/input/event*"
+
+echo ""
+echo "[6] USB 串口 / 大疆 4G 模块 / ADB:"
+ls -l /dev/ttyUSB* 2>/dev/null || echo "  [INFO] 当前未插入 USB 串口设备 (模块驱动已就绪: $(lsmod | grep -oE '^option|^snd_usb_audio' | tr '\n' ' '))"
+lsusb 2>/dev/null || true
+command -v adb >/dev/null 2>&1 && adb version || echo "  [WARN] adb 未安装"
+
+echo ""
+echo "[7] 核心媒体与网络服务:"
+for bin in ffmpeg ffprobe udpxy minidlnad dockerd smartdns tailscale; do
+  if command -v "$bin" >/dev/null 2>&1; then
+    echo "  [OK] $bin -> $(command -v "$bin")"
+  else
+    echo "  [MISS] $bin"
+  fi
+done
+if [ -x /etc/openclash/core/clash_meta ]; then
+  echo "  [OK] OpenClash Mihomo Core -> $(/etc/openclash/core/clash_meta -v 2>/dev/null | head -n 1)"
+else
+  echo "  [WARN] /etc/openclash/core/clash_meta 不存在或不可执行"
+fi
+
+echo ""
+echo "[8] 内核关键 dmesg 摘要 (drm/vdec/meson/snd/option):"
+dmesg | grep -iE "meson-drm|meson-vdec|vdec|gx-sound|aiu|dw-hdmi|snd-usb-audio|option|cec" | tail -n 30
+echo "================================================================"
