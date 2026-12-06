@@ -42,19 +42,15 @@ jobs:
           echo "ISTOREOS_SHA=$(git -C openwrt rev-parse --short HEAD)" >> "${GITHUB_ENV}"
           echo "Cloned istoreos (${ISTOREOS_BRANCH}) @ $(git -C openwrt rev-parse --short HEAD)"
 
-      - name: Restore toolchain & ccache
-        id: cache-toolchain
+      - name: Restore ccache
+        id: cache-ccache
         uses: actions/cache/restore@v4
         with:
-          path: |
-            openwrt/staging_dir/host
-            openwrt/staging_dir/hostpkg
-            openwrt/staging_dir/toolchain-*
-            openwrt/.ccache
-          key: n1-istoreos-${{ env.ISTOREOS_SHA }}-${{ hashFiles('config/n1-media.seed', 'patches/meson-audio.mk') }}
+          path: openwrt/.ccache
+          key: n1-ccache-${{ env.ISTOREOS_SHA }}-${{ hashFiles('config/n1-media.seed') }}
           restore-keys: |
-            n1-istoreos-${{ env.ISTOREOS_SHA }}-
-            n1-istoreos-
+            n1-ccache-${{ env.ISTOREOS_SHA }}-
+            n1-ccache-
 
       - name: Apply N1 media/audio/VPU patches, firmware & OpenClash
         run: |
@@ -72,6 +68,8 @@ jobs:
         run: |
           cd openwrt
           cp ../config/n1-media.seed .config
+          echo "CONFIG_DEVEL=y" >> .config
+          echo "CONFIG_CCACHE=y" >> .config
           make defconfig
           cd ..
           bash scripts/verify-n1-build.sh pre openwrt
@@ -96,17 +94,13 @@ jobs:
             exit 1
           fi
 
-      - name: Save toolchain & ccache (always)
-        if: always() && steps.cache-toolchain.outputs.cache-hit != 'true'
+      - name: Save ccache (always)
+        if: always() && steps.cache-ccache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
-          path: |
-            openwrt/staging_dir/host
-            openwrt/staging_dir/hostpkg
-            openwrt/staging_dir/toolchain-*
-            openwrt/.ccache
-          key: n1-istoreos-${{ env.ISTOREOS_SHA }}-${{ hashFiles('config/n1-media.seed', 'patches/meson-audio.mk') }}
+          path: openwrt/.ccache
+          key: n1-ccache-${{ env.ISTOREOS_SHA }}-${{ hashFiles('config/n1-media.seed') }}
 
       - name: Deep post-build verification & package output
         run: |
