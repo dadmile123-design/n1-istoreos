@@ -71,6 +71,21 @@ ensure_kcfg "${MESON_CFG}" "CONFIG_RC_CORE" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_RC_DEVICES" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_IR_MESON" "y"
 
+# 3) 开启 CONFIG_STAGING / STAGING_MEDIA / RC_DEVICES 会暴露新子选项；
+#    在 Kernel/Configure/Default 拷贝 .config 后自动执行一次 olddefconfig 补齐默认值，避免无交互终端 oldconfig EOF 报错
+KDEF_MK="${TREE}/include/kernel-defaults.mk"
+if [ -f "${KDEF_MK}" ] && ! grep -q "olddefconfig" "${KDEF_MK}"; then
+  python3 -c '
+p = "'"${KDEF_MK}"'"
+s = open(p, "r", encoding="utf-8").read()
+old = "\t\tcp $(LINUX_DIR)/.config.set $(LINUX_DIR)/.config.prev; \\\n\t}"
+new = "\t\tcp $(LINUX_DIR)/.config.set $(LINUX_DIR)/.config.prev; \\\n\t\t$(KERNEL_MAKE) olddefconfig; \\\n\t}"
+assert old in s, "Expected .config.prev block not found in kernel-defaults.mk"
+open(p, "w", encoding="utf-8").write(s.replace(old, new, 1))
+print("  [OK] Patched include/kernel-defaults.mk with olddefconfig")
+'
+fi
+
 echo "=== [3/5] 拉取晶晨 S905D (GXL) VPU 硬件解码固件 (/lib/firmware/meson/vdec) ==="
 VDEC_DIR="${TREE}/files/lib/firmware/meson/vdec"
 mkdir -p "${VDEC_DIR}"
