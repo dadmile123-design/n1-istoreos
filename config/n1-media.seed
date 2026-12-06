@@ -1,0 +1,140 @@
+# ==============================================================================
+# Phicomm N1 (Amlogic S905D / amlogic-meson) Custom iStoreOS 24.10 Build Seed
+# Features:
+#   - Full iStoreOS UI (iStore, QuickStart, Argon theme)
+#   - Side-router stack: OpenClash (with mihomo arm64 core), SmartDNS, Tailscale
+#   - HDMI display (meson-drm) + VPU video decoder (meson-vdec + gxl_*.bin) + Mali GPU (lima)
+#   - HDMI audio (kmod-sound-meson-hdmi) + USB UAC audio + DJI 4G serial + ADB
+#   - Media streaming & Docker: FFmpeg full, v4l-utils, udpxy, MiniDLNA, Samba4, Docker
+#   - 2GB RAM optimization: ZRAM swap
+# ==============================================================================
+
+# --- Target: Native iStoreOS Amlogic Meson / Phicomm N1 -----------------------
+CONFIG_TARGET_amlogic=y
+CONFIG_TARGET_amlogic_meson=y
+CONFIG_TARGET_amlogic_meson_DEVICE_phicomm_n1=y
+CONFIG_TARGET_ROOTFS_SQUASHFS=y
+# CONFIG_TARGET_ROOTFS_INITRAMFS is not set
+CONFIG_KERNEL_BUILD_USER="istoreos"
+CONFIG_KERNEL_BUILD_DOMAIN="istoreos"
+
+# --- iStoreOS Core UI & Store -------------------------------------------------
+CONFIG_PACKAGE_istoreos-files=y
+CONFIG_PACKAGE_luci-app-store=y
+CONFIG_PACKAGE_quickstart=y
+CONFIG_PACKAGE_luci-app-quickstart=y
+CONFIG_PACKAGE_luci-i18n-quickstart-zh-cn=y
+CONFIG_PACKAGE_taskd=y
+CONFIG_PACKAGE_luci-theme-argon=y
+CONFIG_PACKAGE_luci-app-argon-config=y
+CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y
+CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
+CONFIG_PACKAGE_luci-app-ttyd=y
+CONFIG_PACKAGE_luci-i18n-ttyd-zh-cn=y
+CONFIG_PACKAGE_luci-app-filetransfer=y
+
+# --- luci-app-store hard requirement: disable optional tar compression --------
+CONFIG_PACKAGE_tar=y
+CONFIG_PACKAGE_gzip=y
+# CONFIG_PACKAGE_TAR_BZIP2 is not set
+# CONFIG_PACKAGE_TAR_XZ is not set
+# CONFIG_PACKAGE_TAR_ZSTD is not set
+
+# --- Side-router & OpenClash (firewall4 / nftables) ---------------------------
+# CONFIG_PACKAGE_dnsmasq is not set
+CONFIG_PACKAGE_dnsmasq-full=y
+CONFIG_PACKAGE_dnsmasq_full_nftset=y
+CONFIG_PACKAGE_luci-compat=y
+CONFIG_PACKAGE_luci-app-openclash=y
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_kmod-inet-diag=y
+CONFIG_PACKAGE_kmod-nft-tproxy=y
+CONFIG_PACKAGE_ip-full=y
+CONFIG_PACKAGE_bash=y
+CONFIG_PACKAGE_curl=y
+CONFIG_PACKAGE_ca-bundle=y
+CONFIG_PACKAGE_unzip=y
+CONFIG_PACKAGE_ruby=y
+CONFIG_PACKAGE_ruby-yaml=y
+
+# --- DNS & Remote Access ------------------------------------------------------
+CONFIG_PACKAGE_smartdns=y
+CONFIG_PACKAGE_luci-app-smartdns=y
+CONFIG_PACKAGE_luci-i18n-smartdns-zh-cn=y
+CONFIG_PACKAGE_tailscale=y
+CONFIG_PACKAGE_luci-app-upnp=y
+CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y
+
+# --- HDMI Audio + USB UAC Audio + DJI 4G LTE Module (QDC507) + ADB -----------
+CONFIG_PACKAGE_kmod-sound-core=y
+CONFIG_PACKAGE_kmod-sound-soc-core=y
+CONFIG_PACKAGE_kmod-sound-meson-hdmi=y
+CONFIG_PACKAGE_kmod-usb-audio=y
+CONFIG_PACKAGE_kmod-usb-serial=y
+CONFIG_PACKAGE_kmod-usb-serial-option=y
+CONFIG_PACKAGE_kmod-usb-net-qmi-wwan=y
+CONFIG_PACKAGE_kmod-usb-net-rndis=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ether=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ncm=y
+CONFIG_PACKAGE_alsa-lib=y
+CONFIG_PACKAGE_alsa-utils=y
+CONFIG_PACKAGE_adb=y
+CONFIG_PACKAGE_usbutils=y
+
+# --- Video Decoding / Media Streaming / V4L2 Tools ----------------------------
+# 必须开启 CONFIG_BUILD_PATENTED=y，确保 libffmpeg-full 包含全部主流音视频格式
+# (AAC/HE-AAC/AAC-LATM/MP2/MP3/AC3/EAC3/DTS/TrueHD/H.264/HEVC/MPEG-TS/SPDIF)
+CONFIG_BUILD_PATENTED=y
+# CONFIG_PACKAGE_libffmpeg-mini is not set
+# CONFIG_PACKAGE_libffmpeg-audio-dec is not set
+CONFIG_PACKAGE_libopus=y
+CONFIG_PACKAGE_libv4l=y
+CONFIG_PACKAGE_fdk-aac=y
+CONFIG_PACKAGE_libffmpeg-full=y
+CONFIG_PACKAGE_ffmpeg=y
+CONFIG_PACKAGE_ffprobe=y
+CONFIG_PACKAGE_v4l-utils=y
+CONFIG_PACKAGE_udpxy=y
+CONFIG_PACKAGE_luci-app-udpxy=y
+CONFIG_PACKAGE_luci-i18n-udpxy-zh-cn=y
+CONFIG_PACKAGE_minidlna=y
+CONFIG_PACKAGE_luci-app-minidlna=y
+CONFIG_PACKAGE_luci-i18n-minidlna-zh-cn=y
+CONFIG_PACKAGE_samba4-server=y
+CONFIG_PACKAGE_luci-app-samba4=y
+CONFIG_PACKAGE_luci-i18n-samba4-zh-cn=y
+
+# --- Bluetooth & Input (for future TV remote / Bluetooth audio) ---------------
+CONFIG_PACKAGE_kmod-bluetooth=y
+CONFIG_PACKAGE_bluez-utils=y
+
+# --- Docker (for future HDMI TV Live container / IPTV services) ---------------
+CONFIG_PACKAGE_docker=y
+CONFIG_PACKAGE_dockerd=y
+CONFIG_PACKAGE_docker-compose=y
+CONFIG_PACKAGE_luci-lib-docker=y
+CONFIG_PACKAGE_luci-app-dockerman=y
+CONFIG_PACKAGE_luci-i18n-dockerman-zh-cn=y
+CONFIG_PACKAGE_kmod-macvlan=y
+CONFIG_PACKAGE_kmod-veth=y
+CONFIG_PACKAGE_kmod-fs-overlay=y
+
+# --- N1 2GB RAM, USB External Storage & Network Tools -------------------------
+CONFIG_PACKAGE_zram-swap=y
+CONFIG_PACKAGE_kmod-zram=y
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-fs-vfat=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_block-mount=y
+CONFIG_PACKAGE_iperf3=y
+CONFIG_PACKAGE_htop=y
+CONFIG_PACKAGE_lsblk=y
+CONFIG_PACKAGE_blkid=y
+CONFIG_PACKAGE_e2fsprogs=y
+CONFIG_PACKAGE_dosfstools=y
+CONFIG_PACKAGE_parted=y
+CONFIG_PACKAGE_resize2fs=y
