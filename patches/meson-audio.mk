@@ -9,7 +9,7 @@ define KernelPackage/sound-meson-hdmi
   TITLE:=Amlogic Meson GX/GXL HDMI Audio support (Phicomm N1)
   DEPENDS:=@TARGET_amlogic +kmod-sound-core +kmod-sound-soc-core
   KCONFIG:= \
-	CONFIG_SND_PCM_IEC958 \
+	CONFIG_SND_PCM_IEC958=y \
 	CONFIG_SND_SOC_HDMI_CODEC \
 	CONFIG_DRM_DW_HDMI_I2S_AUDIO \
 	CONFIG_SND_MESON_CARD_UTILS \
@@ -17,14 +17,13 @@ define KernelPackage/sound-meson-hdmi
 	CONFIG_SND_MESON_AIU \
 	CONFIG_SND_MESON_GX_SOUND_CARD
   FILES:= \
-	$(LINUX_DIR)/sound/core/snd-pcm-iec958.ko \
 	$(LINUX_DIR)/sound/soc/codecs/snd-soc-hdmi-codec.ko \
 	$(LINUX_DIR)/drivers/gpu/drm/bridge/synopsys/dw-hdmi-i2s-audio.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-card-utils.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-codec-glue.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-aiu.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-gx-sound-card.ko
-  AUTOLOAD:=$(call AutoProbe,snd-pcm-iec958 snd-soc-hdmi-codec dw-hdmi-i2s-audio snd-soc-meson-card-utils snd-soc-meson-codec-glue snd-soc-meson-aiu snd-soc-meson-gx-sound-card)
+  AUTOLOAD:=$(call AutoProbe,snd-soc-hdmi-codec dw-hdmi-i2s-audio snd-soc-meson-card-utils snd-soc-meson-codec-glue snd-soc-meson-aiu snd-soc-meson-gx-sound-card)
 endef
 
 define KernelPackage/sound-meson-hdmi/description
