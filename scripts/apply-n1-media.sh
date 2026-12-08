@@ -35,10 +35,11 @@ if [ -f "${AML_CFG}" ]; then
     -e '/^# CONFIG_SND_MESON_GX_SOUND_CARD is not set$/d' \
     -e '/^# CONFIG_SND_MESON_CARD_UTILS is not set$/d' \
     -e '/^# CONFIG_SND_MESON_CODEC_GLUE is not set$/d' \
+    -e '/^# CONFIG_SND_SOC_MESON_T9015 is not set$/d' \
     "${AML_CFG}"
 fi
 
-# 2) 在 target/linux/amlogic/meson/config-6.6 中移除屏蔽项并开启内置 S905D 硬解 VPU / GE2D / GPU / IR
+# 2) 在 target/linux/amlogic/meson/config-6.6 中移除屏蔽项并开启内置 S905D 硬解 VPU / GE2D / GPU / IR / 音频辅助 codec
 sed -i \
   -e '/^# CONFIG_DRM_DW_HDMI_I2S_AUDIO is not set$/d' \
   -e '/^# CONFIG_VIDEO_MESON_GE2D is not set$/d' \
@@ -47,6 +48,8 @@ sed -i \
   -e '/^# CONFIG_STAGING_MEDIA is not set$/d' \
   -e '/^# CONFIG_VIDEO_MESON_VDEC is not set$/d' \
   -e '/^# CONFIG_DRM_LIMA is not set$/d' \
+  -e '/^# CONFIG_SND_SOC_SPDIF is not set$/d' \
+  -e '/^# CONFIG_SND_SOC_SIMPLE_AMPLIFIER is not set$/d' \
   "${MESON_CFG}"
 
 ensure_kcfg() {
@@ -70,6 +73,9 @@ ensure_kcfg "${MESON_CFG}" "CONFIG_DRM_LIMA" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_RC_CORE" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_RC_DEVICES" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_IR_MESON" "y"
+# N1 /sound 设备树额外依赖 spdif-dit 与 simple-audio-amplifier，内置以确保 gx-sound-card 一次探针成功
+ensure_kcfg "${MESON_CFG}" "CONFIG_SND_SOC_SPDIF" "y"
+ensure_kcfg "${MESON_CFG}" "CONFIG_SND_SOC_SIMPLE_AMPLIFIER" "y"
 
 # 3) 开启 CONFIG_STAGING / STAGING_MEDIA / RC_DEVICES 会暴露新子选项；
 #    在 Kernel/Configure/Default 拷贝 .config 后自动执行一次 olddefconfig 补齐默认值，避免无交互终端 oldconfig EOF 报错
@@ -136,29 +142,39 @@ fi
 # 预置 Mihomo (Clash Meta) arm64 核心到 /etc/openclash/core/clash_meta，开机即用
 CORE_DIR="${TREE}/files/etc/openclash/core"
 mkdir -p "${CORE_DIR}"
-if [ ! -x "${CORE_DIR}/clash_meta" ]; then
-  META_URL="https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-arm64.tar.gz"
-  TMP_CORE="$(mktemp -d)"
-  echo "  Downloading OpenClash Mihomo arm64 core..."
-  if curl -fsSL --retry 3 --max-time 60 "${META_URL}" -o "${TMP_CORE}/clash_meta.tar.gz"; then
-    tar -xzf "${TMP_CORE}/clash_meta.tar.gz" -C "${TMP_CORE}"
-    FOUND_BIN="$(find "${TMP_CORE}" -type f -name 'clash*' | head -n 1 || true)"
-    if [ -n "${FOUND_BIN}" ]; then
-      cp -f "${FOUND_BIN}" "${CORE_DIR}/clash_meta"
-      chmod 0755 "${CORE_DIR}/clash_meta"
-      echo "  [OK] Preloaded clash_meta ($(du -h "${CORE_DIR}/clash_meta" | awk '{print $1}'))"
-    else
-      echo "WARN: 压缩包中未找到 clash 二进制，首次启动后可在 OpenClash 页面在线下载。"
-    fi
+rm -f "${CORE_DIR}/clash_meta"
+META_URL="https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-arm64.tar.gz"
+TMP_CORE="$(mktemp -d)"
+mkdir -p "${TMP_CORE}/ex"
+echo "  Downloading OpenClash Mihomo arm64 core..."
+if curl -fsSL --retry 3 --max-time 60 "${META_URL}" -o "${TMP_CORE}/clash_meta.tar.gz"; then
+  tar -xzf "${TMP_CORE}/clash_meta.tar.gz" -C "${TMP_CORE}/ex"
+  FOUND_BIN="$(find "${TMP_CORE}/ex" -type f | head -n 1 || true)"
+  if [ -n "${FOUND_BIN}" ]; then
+    cp -f "${FOUND_BIN}" "${CORE_DIR}/clash_meta"
+    chmod 0755 "${CORE_DIR}/clash_meta"
+    python3 -c "
+p = '${CORE_DIR}/clash_meta'
+hdr = open(p, 'rb').read(20)
+assert hdr[:4] == b'\x7fELF', f'Not an ELF binary! hdr={hdr[:8]!r}'
+assert hdr[18] == 0xb7 and hdr[19] == 0x00, f'Not AArch64 ELF! machine={hdr[18:20].hex()}'
+print('  [OK] Verified ARM64 ELF clash_meta')
+"
+    echo "  [OK] Preloaded clash_meta ($(du -h "${CORE_DIR}/clash_meta" | awk '{print $1}'))"
   else
-    echo "WARN: 预下载 clash_meta 失败，首次启动后可在 OpenClash 页面在线下载。"
+    echo "ERROR: 压缩包中未找到 clash 二进制！" >&2
+    exit 1
   fi
-  rm -rf "${TMP_CORE}"
+else
+  echo "WARN: 预下载 clash_meta 失败，首次启动后可在 OpenClash 页面在线下载。"
 fi
+rm -rf "${TMP_CORE}"
 
-echo "=== [5/5] 注入 N1 硬件自检脚本 (/usr/bin/n1-media-check) ==="
-mkdir -p "${TREE}/files/usr/bin"
+echo "=== [5/5] 注入 N1 硬件自检脚本与开机默认配置 ==="
+mkdir -p "${TREE}/files/usr/bin" "${TREE}/files/etc/uci-defaults"
 cp -vf "${REPO_DIR}/files/usr/bin/n1-media-check" "${TREE}/files/usr/bin/n1-media-check"
 chmod 0755 "${TREE}/files/usr/bin/n1-media-check"
+cp -vf "${REPO_DIR}/files/etc/uci-defaults/99-n1-media-defaults" "${TREE}/files/etc/uci-defaults/99-n1-media-defaults"
+chmod 0755 "${TREE}/files/etc/uci-defaults/99-n1-media-defaults"
 
 echo "✅ N1 定制补丁、解码固件、OpenClash 与自检脚本均已就绪！"
