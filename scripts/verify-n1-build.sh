@@ -27,6 +27,9 @@ if [ "${MODE}" = "pre" ]; then
     "CONFIG_TARGET_amlogic_meson=y"
     "CONFIG_TARGET_amlogic_meson_DEVICE_phicomm_n1=y"
     "CONFIG_PACKAGE_luci-app-store=y"
+    "CONFIG_PACKAGE_uhttpd=y"
+    "CONFIG_PACKAGE_uhttpd-mod-ubus=y"
+    "CONFIG_PACKAGE_luci-mod-admin-full=y"
     "CONFIG_PACKAGE_luci-app-openclash=y"
     "CONFIG_PACKAGE_dnsmasq-full=y"
     "CONFIG_PACKAGE_kmod-sound-core=y"
@@ -120,7 +123,8 @@ if [ "${MODE}" = "post" ]; then
 
   echo "=== [POST-CHECK 2/4] 校验 Manifest 包清单 ==="
   for pkg in \
-    luci-app-store luci-app-openclash dnsmasq-full \
+    luci-app-store uhttpd uhttpd-mod-ubus luci-mod-admin-full \
+    luci-app-openclash dnsmasq-full \
     kmod-sound-core kmod-sound-soc-core kmod-sound-meson-hdmi \
     kmod-usb-audio kmod-usb-serial-option \
     alsa-utils adb libffmpeg-full ffmpeg ffprobe v4l-utils \
@@ -146,6 +150,9 @@ if [ "${MODE}" = "post" ]; then
       "CONFIG_CEC_MESON_AO=y" \
       "CONFIG_SND_MESON_AIU=m" \
       "CONFIG_SND_MESON_GX_SOUND_CARD=m" \
+      "CONFIG_SND_SOC_MESON_T9015=m" \
+      "CONFIG_SND_SOC_SPDIF=y" \
+      "CONFIG_SND_SOC_SIMPLE_AMPLIFIER=y" \
       "CONFIG_DRM_DW_HDMI_I2S_AUDIO=m" \
       "CONFIG_SND_SOC_HDMI_CODEC=m" \
       "CONFIG_SND_USB_AUDIO=m" \
@@ -167,6 +174,7 @@ if [ "${MODE}" = "post" ]; then
   if [ -n "${ROOT_DIR}" ] && [ -d "${ROOT_DIR}" ]; then
     for target in \
       "snd-soc-meson-gx-sound-card.ko" \
+      "snd-soc-meson-t9015.ko" \
       "snd-soc-meson-aiu.ko" \
       "dw-hdmi-i2s-audio.ko" \
       "snd-soc-hdmi-codec.ko" \
@@ -181,8 +189,10 @@ if [ "${MODE}" = "post" ]; then
       "ffmpeg" \
       "v4l2-ctl" \
       "udpxy" \
+      "uhttpd" \
       "dockerd" \
-      "n1-media-check"; do
+      "n1-media-check" \
+      "99-n1-media-defaults"; do
       HIT="$(find "${ROOT_DIR}" -name "${target}" | head -n 1 || true)"
       if [ -n "${HIT}" ]; then
         echo "  [ROOTFS OK] ${target} -> ${HIT#${ROOT_DIR}}"
@@ -192,7 +202,11 @@ if [ "${MODE}" = "post" ]; then
       fi
     done
     if [ -x "${ROOT_DIR}/etc/openclash/core/clash_meta" ]; then
-      echo "  [ROOTFS OK] /etc/openclash/core/clash_meta"
+      python3 -c "
+hdr = open('${ROOT_DIR}/etc/openclash/core/clash_meta', 'rb').read(20)
+assert hdr[:4] == b'\x7fELF' and hdr[18:20] == b'\xb7\x00', f'Invalid clash_meta ELF: {hdr[:8]!r}'
+print('  [ROOTFS OK] /etc/openclash/core/clash_meta (valid ARM64 ELF)')
+"
     else
       echo "  [INFO] /etc/openclash/core/clash_meta 未预置（开机后可在线下载）"
     fi
