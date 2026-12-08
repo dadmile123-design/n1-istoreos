@@ -73,9 +73,6 @@ ensure_kcfg "${MESON_CFG}" "CONFIG_DRM_LIMA" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_RC_CORE" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_RC_DEVICES" "y"
 ensure_kcfg "${MESON_CFG}" "CONFIG_IR_MESON" "y"
-# N1 /sound 设备树额外依赖 spdif-dit 与 simple-audio-amplifier，内置以确保 gx-sound-card 一次探针成功
-ensure_kcfg "${MESON_CFG}" "CONFIG_SND_SOC_SPDIF" "y"
-ensure_kcfg "${MESON_CFG}" "CONFIG_SND_SOC_SIMPLE_AMPLIFIER" "y"
 
 # 3) 开启 CONFIG_STAGING / STAGING_MEDIA / RC_DEVICES 会暴露新子选项；
 #    在 Kernel/Configure/Default 拷贝 .config 后自动执行一次 olddefconfig 补齐默认值，避免无交互终端 oldconfig EOF 报错
