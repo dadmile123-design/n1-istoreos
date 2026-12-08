@@ -11,6 +11,8 @@ define KernelPackage/sound-meson-hdmi
   KCONFIG:= \
 	CONFIG_SND_PCM_IEC958=y \
 	CONFIG_SND_SOC_HDMI_CODEC \
+	CONFIG_SND_SOC_SPDIF \
+	CONFIG_SND_SOC_SIMPLE_AMPLIFIER \
 	CONFIG_DRM_DW_HDMI_I2S_AUDIO \
 	CONFIG_SND_MESON_CARD_UTILS \
 	CONFIG_SND_MESON_CODEC_GLUE \
@@ -19,13 +21,16 @@ define KernelPackage/sound-meson-hdmi
 	CONFIG_SND_SOC_MESON_T9015
   FILES:= \
 	$(LINUX_DIR)/sound/soc/codecs/snd-soc-hdmi-codec.ko \
+	$(LINUX_DIR)/sound/soc/codecs/snd-soc-spdif-tx.ko \
+	$(LINUX_DIR)/sound/soc/codecs/snd-soc-spdif-rx.ko \
+	$(LINUX_DIR)/sound/soc/codecs/snd-soc-simple-amplifier.ko \
 	$(LINUX_DIR)/drivers/gpu/drm/bridge/synopsys/dw-hdmi-i2s-audio.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-card-utils.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-codec-glue.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-aiu.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-gx-sound-card.ko \
 	$(LINUX_DIR)/sound/soc/meson/snd-soc-meson-t9015.ko
-  AUTOLOAD:=$(call AutoProbe,snd-soc-hdmi-codec dw-hdmi-i2s-audio snd-soc-meson-card-utils snd-soc-meson-codec-glue snd-soc-meson-aiu snd-soc-meson-gx-sound-card snd-soc-meson-t9015)
+  AUTOLOAD:=$(call AutoProbe,snd-soc-hdmi-codec snd-soc-spdif-tx snd-soc-simple-amplifier dw-hdmi-i2s-audio snd-soc-meson-card-utils snd-soc-meson-codec-glue snd-soc-meson-aiu snd-soc-meson-gx-sound-card snd-soc-meson-t9015)
 endef
 
 define KernelPackage/sound-meson-hdmi/description
