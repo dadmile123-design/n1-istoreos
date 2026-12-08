@@ -21,6 +21,10 @@ CONFIG_KERNEL_BUILD_DOMAIN="istoreos"
 
 # --- iStoreOS Core UI & Store -------------------------------------------------
 CONFIG_PACKAGE_istoreos-files=y
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_uhttpd=y
+CONFIG_PACKAGE_uhttpd-mod-ubus=y
+CONFIG_PACKAGE_luci-mod-admin-full=y
 CONFIG_PACKAGE_luci-app-store=y
 CONFIG_PACKAGE_quickstart=y
 CONFIG_PACKAGE_luci-app-quickstart=y
