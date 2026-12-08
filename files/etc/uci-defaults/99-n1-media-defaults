@@ -1,0 +1,6 @@
+#!/bin/sh
+# Enable 512MiB ZRAM swap by default on Phicomm N1 (2GB RAM)
+uci -q set system.@system[0].zram_enabled='1'
+uci -q set system.@system[0].zram_size_mb='512'
+uci -q commit system
+exit 0
