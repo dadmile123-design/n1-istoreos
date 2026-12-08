@@ -151,8 +151,8 @@ if [ "${MODE}" = "post" ]; then
       "CONFIG_SND_MESON_AIU=m" \
       "CONFIG_SND_MESON_GX_SOUND_CARD=m" \
       "CONFIG_SND_SOC_MESON_T9015=m" \
-      "CONFIG_SND_SOC_SPDIF=y" \
-      "CONFIG_SND_SOC_SIMPLE_AMPLIFIER=y" \
+      "CONFIG_SND_SOC_SPDIF=m" \
+      "CONFIG_SND_SOC_SIMPLE_AMPLIFIER=m" \
       "CONFIG_DRM_DW_HDMI_I2S_AUDIO=m" \
       "CONFIG_SND_SOC_HDMI_CODEC=m" \
       "CONFIG_SND_USB_AUDIO=m" \
@@ -175,6 +175,8 @@ if [ "${MODE}" = "post" ]; then
     for target in \
       "snd-soc-meson-gx-sound-card.ko" \
       "snd-soc-meson-t9015.ko" \
+      "snd-soc-spdif-tx.ko" \
+      "snd-soc-simple-amplifier.ko" \
       "snd-soc-meson-aiu.ko" \
       "dw-hdmi-i2s-audio.ko" \
       "snd-soc-hdmi-codec.ko" \
