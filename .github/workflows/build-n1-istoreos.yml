@@ -54,8 +54,8 @@ jobs:
 
       - name: Apply N1 media/audio/VPU patches, firmware & OpenClash
         run: |
-          sed -i 's/\r$//' scripts/apply-n1-media.sh scripts/verify-n1-build.sh files/usr/bin/n1-media-check
-          chmod +x scripts/apply-n1-media.sh scripts/verify-n1-build.sh files/usr/bin/n1-media-check
+          sed -i 's/\r$//' scripts/apply-n1-media.sh scripts/verify-n1-build.sh files/usr/bin/n1-media-check files/etc/uci-defaults/99-n1-media-defaults
+          chmod +x scripts/apply-n1-media.sh scripts/verify-n1-build.sh files/usr/bin/n1-media-check files/etc/uci-defaults/99-n1-media-defaults
           bash scripts/apply-n1-media.sh openwrt
 
       - name: Update & install feeds
